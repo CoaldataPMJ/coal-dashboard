@@ -81,7 +81,7 @@ class SheetData:
 
 
 def filename_date(path):
-    match = re.fullmatch(r"China Coal Database-(\d{8})\.xlsx", path.name, re.IGNORECASE)
+    match = re.fullmatch(r"(?:副本\s*)?China Coal Database-(\d{8})\.xlsx", path.name, re.IGNORECASE)
     if match:
         try:
             return datetime.strptime(match.group(1), "%Y%m%d").date()
