@@ -26,7 +26,7 @@
   function isGap(previous, current, series) {
     if (!previous) return false;
     const days = (Date.parse(current) - Date.parse(previous)) / dayMs;
-    if (series.frequency === 'daily') return days > (series.cadence === 'market' ? 7 : 1);
+    if (series.frequency === 'daily') return days > (series.cadence === 'market' || series.id.startsWith('plants25-') ? 7 : 1);
     if (series.frequency === 'weekly') {
       const week = date => {
         const time = Date.parse(date);
@@ -79,7 +79,8 @@
         const series = data.series[id];
         let previous;
         const decode = ([value, base, status, estimated, absolute]) => [value, data.dates[base], status, estimated, absolute];
-        const points = series.points.filter(point => data.dates[point[0]] >= '2021-01-01' && data.dates[point[0]] <= '2026-12-31')
+        const points = series.points.filter(point => data.dates[point[0]] >= '2021-01-01' && data.dates[point[0]] <= '2026-12-31' &&
+          (!id.startsWith('plants25-') || (numeric(point[1]) && point[1] > 0)))
           .map(([dateIndex, value, mom, yoy]) => {
           const date = data.dates[dateIndex];
           const point = { date, value, mom: decode(mom), yoy: decode(yoy), time: timestamp(date),
