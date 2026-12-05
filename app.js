@@ -150,9 +150,8 @@
         svg.append(svgNode('path', { d: path, class: 'data-line', stroke: series.color,
           style: `stroke-width:${series.lineWidth ?? (series.name === '2026' ? 3.5 : 2)}` }));
         const validPoints = series.points.filter(point => finite(point.value));
-        const isolated = options.bounds ? series.points.filter((point, index, points) => finite(point.value) &&
-          (point.breakBefore || !finite(points[index - 1]?.value)) &&
-          (points[index + 1]?.breakBefore || !finite(points[index + 1]?.value))) : validPoints.length === 1 ? validPoints : [];
+        // 仅真正只有一个有效观测值时显示静态圆点；折线断口不额外铺散点。
+        const isolated = validPoints.length === 1 ? validPoints : [];
         isolated.forEach(point => svg.append(svgNode('circle', { cx: x(point.time), cy: y(point.value), r: 3, fill: series.color })));
       });
       const crosshair = svgNode('line', { x1: 0, x2: 0, y1: margin.top, y2: height - margin.bottom, class: 'crosshair', style: 'display:none' });
