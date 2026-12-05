@@ -83,7 +83,7 @@
         let previous;
         const decode = ([value, base, status, estimated, absolute]) => [value, data.dates[base], status, estimated, absolute];
         const points = series.points.filter(point => data.dates[point[0]] >= '2021-01-01' && data.dates[point[0]] <= '2026-12-31' &&
-          (!id.startsWith('plants25-') || (numeric(point[1]) && point[1] > 0)))
+          (!id.startsWith('plants25-') || (numeric(point[1]) && point[1] > 0 && (id !== 'plants25-use' || point[1] >= 1))))
           .map(([dateIndex, value, mom, yoy]) => {
           const date = data.dates[dateIndex];
           const point = { date, value, mom: decode(mom), yoy: decode(yoy), time: timestamp(date),

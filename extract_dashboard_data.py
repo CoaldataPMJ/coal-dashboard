@@ -262,7 +262,33 @@ def extract_dashboard(source, years=6, supply_years=8):
     return data, report
 
 
+def blank_zero_values(data):
+    """仅清理观测值，保留日期索引、年份以及真实的零涨跌幅。"""
+    for key in ("thermalCoal", "cokingCoal", "overseasEnergy", "supply"):
+        detail = data[key]
+        for series in detail["series"].values():
+            for point in series["points"]:
+                if point[1] == 0 or (series["id"] == "plants25-use" and point[1] is not None and point[1] < 1):
+                    point[1] = None
+                    for change in point[2:4]:
+                        change[0] = None
+            valid = [detail["dates"][p[0]] for p in series["points"] if p[1] is not None]
+            series["firstValidDate"] = min(valid) if valid else None
+            series["latestValidDate"] = max(valid) if valid else None
+    for chart in data["charts"]:
+        for series in chart["series"]:
+            for point in series["data"]:
+                if point.get("value") == 0:
+                    point["value"] = None
+    for metric in data["weeklyMetrics"] + data["summaryCards"]:
+        for field in ("current", "previous", "yearAgo"):
+            if metric.get(field) == 0:
+                metric[field] = None
+    return data
+
+
 def write_outputs(data, report, output_dir):
+    blank_zero_values(data)
     output_dir = Path(output_dir).expanduser().resolve()
     compact = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     texts = {

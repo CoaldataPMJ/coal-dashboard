@@ -449,6 +449,9 @@ def read_metric(spec, sheet, parse_date, epoch, col_index, monthly_calendar, com
                 rates = (None, None)
                 if value is not None:
                     quality = "combined"
+        # 零值按缺失处理；二十五省日耗列的比例级小数不是有效万吨观测。
+        if value == 0 or (spec.id == "plants25-use" and value is not None and value < 1):
+            value, quality, rates = None, "missing", (None, None)
         if day in values:
             duplicate_count += 1
             conflict_count += int(value != values[day][0] and value is not None and values[day][0] is not None)
