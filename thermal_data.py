@@ -124,7 +124,7 @@ INVENTORY_PANELS = tuple(
     panel(key, name, (metric(
         key, name, "万吨", "daily", "动力煤-港口库存", "A", column, 6,
         ((f"{title_column}3", title), (f"{column}4", "库存"), (f"{column}5", "万吨")),
-        reported=(mom, yoy), end_marker="Source",
+        reported=(mom, yoy), end_marker="Source", cadence="weekly-daily",
     ),))
     for key, name, column, title_column, title, mom, yoy in (
         ("yangtze-stock", "长江口库存", "B", "C", "长江口库存", "C", "D"),
@@ -469,7 +469,7 @@ def read_metric(spec, sheet, parse_date, epoch, col_index, monthly_calendar, com
         gaps = sum(comparison_key(next_day, spec.frequency, False) != previous_day
                    for previous_day, next_day in zip(periods, periods[1:]))
     if spec.frequency == "daily":
-        allowed = 7 if spec.cadence == "market" else 1
+        allowed = 7 if spec.cadence in {"market", "weekly-daily"} else 1
         gaps = sum((later - earlier).days > allowed for earlier, later in zip(valid_days, valid_days[1:]))
     points = []
     for day in days[bisect_left(days, valid_days[0]) if valid_days else len(days):]:

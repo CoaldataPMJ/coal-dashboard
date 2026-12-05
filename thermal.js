@@ -12,6 +12,8 @@
   const weekPosition = time => Math.floor((time - seasonStart) / (dayMs * 7));
   const dateParts = date => date.split('-').map(Number);
   const tenDayIndex = day => day <= 10 ? 0 : day <= 20 ? 1 : 2;
+  // 港口库存源表的早期历史为周度，近期为日度；不应在正常的7天间隔处断线。
+  const mixedInventoryIds = new Set(['yangtze-stock', 'north-stock', 'cctd-total', 'cctd-coastal', 'cctd-river']);
 
   function seasonalTime(date, frequency) {
     const [, month, day] = dateParts(date);
@@ -26,7 +28,8 @@
   function isGap(previous, current, series) {
     if (!previous) return false;
     const days = (Date.parse(current) - Date.parse(previous)) / dayMs;
-    if (series.frequency === 'daily') return days > (series.cadence === 'market' || series.id.startsWith('plants25-') ? 7 : 1);
+    if (series.frequency === 'daily') return days > (series.cadence === 'market' || series.cadence === 'weekly-daily' ||
+      mixedInventoryIds.has(series.id) || series.id.startsWith('plants25-') ? 7 : 1);
     if (series.frequency === 'weekly') {
       const week = date => {
         const time = Date.parse(date);
@@ -263,7 +266,8 @@
       updateControls(selected);
       legend();
       at('thermal-chart-name').textContent = `${currentGroup.name} · ${currentPanel.name}`;
-      at('thermal-unit').textContent = `${frequencies[selected.frequency]} · ${selected.unit}`;
+      const frequencyLabel = mixedInventoryIds.has(selected.id) ? '历史周度 / 近期日度' : frequencies[selected.frequency];
+      at('thermal-unit').textContent = `${frequencyLabel} · ${selected.unit}`;
       draw();
     }
 
