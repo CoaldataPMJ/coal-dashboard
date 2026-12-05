@@ -68,8 +68,8 @@ def price(series_id, name, column, unit="元/吨", date_col="BV", start=9,
 
 PRICE_PANELS = (
     panel("spot", "CCI5500", (
-        price("cci5500", "CCI5500", "B", date_col="A", start=6,
-              header="动力煤价格指数(RMB):CCI5500(含税)", demand_id=105),
+        metric("cci5500", "CCI5500", "元/吨", "daily", "动力煤-价格", "A", "B", 6,
+               (("B4", "秦皇岛5500"), ("B5", "元/吨")), demand_ids=(105,), rule="positive"),
     )),
     panel("ordos", "鄂尔多斯坑口", (
         price(f"ordos{heat}", f"内蒙古鄂尔多斯{heat}", column, demand_id=106 if heat == 5500 else None,
