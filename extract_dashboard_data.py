@@ -30,6 +30,7 @@ from thermal_data import THERMAL_GROUPS, detail_specs, extract_thermal
 from weekly_charts import chart_requirements, extract_weekly_charts, read_chart_definitions
 from overseas_data import OVERSEAS_GROUPS, extract_overseas
 from supply_data import SUPPLY_GROUPS, extract_supply
+from commodity_data import extract_weather, extract_commodity
 
 
 ROOT = Path(__file__).resolve().parent
@@ -120,6 +121,7 @@ def source_specs():
 
 def load_sources(source, chart_definitions):
     required = {"Table of Contents": 2, "周报输出": 10, **chart_requirements(chart_definitions)}
+    required.update({"Raw data-天气预测": 9, "Raw data-氨醇": 42})
     for spec in source_specs():
         columns = [spec.date_column, *spec.value_columns]
         columns += [coordinate_from_string(address)[0] for address, _ in spec.headers]
@@ -253,6 +255,8 @@ def extract_dashboard(source, years=6, supply_years=8):
         "summaryCards": [by_name[name] for name in SUMMARY_METRICS],
         "weeklyMetrics": metrics, "charts": charts, "warnings": issues,
         "thermalCoal": thermal_coal, "cokingCoal": coking_coal, "overseasEnergy": overseas, "supply": supply,
+        "weather": extract_weather(sheets["Raw data-天气预测"]),
+        "commodity": extract_commodity(sheets["Raw data-氨醇"], epoch, as_date),
     }
     report = {"source": str(source), "meta": data["meta"], "summaryCards": len(data["summaryCards"]),
               "weeklyMetrics": len(metrics), "availableWeeklyMetrics": sum(m["status"] == "ok" for m in metrics),
@@ -264,7 +268,7 @@ def extract_dashboard(source, years=6, supply_years=8):
 
 def blank_zero_values(data):
     """仅清理观测值，保留日期索引、年份以及真实的零涨跌幅。"""
-    for key in ("thermalCoal", "cokingCoal", "overseasEnergy", "supply"):
+    for key in ("thermalCoal", "cokingCoal", "overseasEnergy", "supply", "commodity"):
         detail = data[key]
         for series in detail["series"].values():
             for point in series["points"]:

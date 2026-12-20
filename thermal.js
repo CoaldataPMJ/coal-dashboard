@@ -5,7 +5,7 @@
   const palette = ['#226d70', '#d16439', '#387bb0', '#8762a5', '#7e8847', '#ad416d', '#765747'];
   const dayMs = 86400000;
   const seasonStart = Date.UTC(2000, 0, 1);
-  const frequencies = { daily: '日度', weekly: '周度', tenDay: '旬度', monthly: '月度', ytd: '月度累计' };
+  const frequencies = { daily: '日度', weekly: '周度', tenDay: '旬度', monthly: '月度', quarterly: '季度', ytd: '月度累计' };
   const at = id => document.getElementById(id);
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
   const monthStart = month => Date.UTC(2000, month - 1, 1);
@@ -17,7 +17,7 @@
 
   function seasonalTime(date, frequency) {
     const [, month, day] = dateParts(date);
-    if (frequency === 'monthly' || frequency === 'ytd') return monthStart(month);
+    if (frequency === 'monthly' || frequency === 'quarterly' || frequency === 'ytd') return monthStart(month);
     if (frequency === 'tenDay') {
       const endOfMonth = new Date(Date.UTC(2000, month, 0)).getUTCDate();
       return Date.UTC(2000, month - 1, Math.min([10, 20, 30][tenDayIndex(day)], endOfMonth));
@@ -27,6 +27,7 @@
 
   function isGap(previous, current, series) {
     if (!previous) return false;
+    if (series.cadence === 'sparse') return false;
     const days = (Date.parse(current) - Date.parse(previous)) / dayMs;
     if (series.frequency === 'daily') return days > (series.cadence === 'market' || series.cadence === 'weekly-daily' ||
       mixedInventoryIds.has(series.id) || series.id.startsWith('plants25-') ? 7 : 1);
@@ -45,12 +46,13 @@
   }
 
   function periodLabel(date, frequency) {
+    if (frequency === 'quarterly') return `${date.slice(0,4)}年Q${Math.ceil(Number(date.slice(5,7))/3)}`;
     if (frequency === 'monthly' || frequency === 'ytd') return date.slice(0, 7);
     if (frequency === 'tenDay') return `${date.slice(0, 7)} ${['上旬', '中旬', '下旬'][tenDayIndex(Number(date.slice(8)))]}`;
     return date;
   }
 
-  window.initThermalDashboard = ({ data: thermalData, cokingData, overseasData, supplyData, loadFailures = {}, renderPlot, node, timestamp, iso, number, renderOverview }) => {
+  window.initThermalDashboard = ({ data: thermalData, cokingData, overseasData, supplyData, weatherData, commodityData, loadFailures = {}, renderPlot, node, timestamp, iso, number, renderOverview }) => {
     const view = at('thermal-view');
     const plot = at('thermal-plot');
     const chartCard = at('thermal-card');
@@ -58,6 +60,8 @@
     const panelState = new Map();
     const panelByGroup = new Map();
     const topics = {
+      commodity: { label: '氨醇', dataset: commodityData, loadFailure: loadFailures.commodity,
+        mode: { seasonal: false, monthStart: 1, monthEnd: 12 } },
       thermal: { label: '动力煤', dataset: thermalData, loadFailure: loadFailures.thermalCoal,
         mode: { seasonal: false, monthStart: 1, monthEnd: 12 } },
       coking: { label: '炼焦煤', dataset: cokingData, loadFailure: loadFailures.cokingCoal,
@@ -83,6 +87,7 @@
         let previous;
         const decode = ([value, base, status, estimated, absolute]) => [value, data.dates[base], status, estimated, absolute];
         const points = series.points.filter(point => data.dates[point[0]] >= '2021-01-01' && data.dates[point[0]] <= '2026-12-31' &&
+          (topic !== 'commodity' || numeric(point[1])) &&
           (!id.startsWith('plants25-') || (numeric(point[1]) && point[1] > 0 && (id !== 'plants25-use' || point[1] >= 1))))
           .map(([dateIndex, value, mom, yoy]) => {
           const date = data.dates[dateIndex];
@@ -145,16 +150,21 @@
     }
 
     function updateRoute() {
-      const route = /^#(thermal|coking|overseas|supply)(?:\/([a-z0-9-]+))?$/.exec(window.location.hash);
+      const route = /^#(thermal|coking|overseas|supply|weather|commodity)(?:\/([a-z0-9-]+))?$/.exec(window.location.hash);
       const showDetails = Boolean(route);
-      view.hidden = !showDetails;
+      view.hidden = !showDetails || route?.[1] === 'weather';
+      at('weather-view').hidden = route?.[1] !== 'weather';
       at('overview-view').hidden = showDetails;
       at('overview-nav').hidden = showDetails;
       const active = route?.[1] ?? 'overview';
-      for (const section of ['overview', 'thermal', 'coking', 'overseas', 'supply']) {
+      for (const section of ['overview', 'thermal', 'coking', 'overseas', 'supply', 'weather', 'commodity']) {
         const link = at(`view-${section}`);
         if (section === active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
+      }
+      if (route?.[1] === 'weather') {
+        window.renderWeatherDashboard(at('weather-view'), weatherData);
+        return;
       }
       if (!showDetails) {
         renderOverview();
@@ -288,7 +298,7 @@
       const fragment = document.createDocumentFragment();
       const frequency = seriesList[0].frequency;
       const heading = mode.seasonal
-        ? (frequency === 'monthly' || frequency === 'ytd'
+        ? (frequency === 'monthly' || frequency === 'quarterly' || frequency === 'ytd'
           ? `${new Date(time).getUTCMonth() + 1}月`
           : frequency === 'tenDay' ? periodLabel(iso(time), frequency).slice(5) : iso(time).slice(5).replace('-', '月') + '日')
         : periodLabel(iso(time), frequency);
@@ -311,7 +321,7 @@
           const period = periodLabel(point.date, series.frequency);
           section.append(node('small', '', period));
           if (numeric(point.value) && (numeric(point.mom[0]) || numeric(point.yoy[0]))) {
-            const mom = { daily: '月环比', weekly: '周环比', tenDay: '旬环比', monthly: '月环比', ytd: '累计月环比' }[series.frequency];
+            const mom = { daily: '月环比', weekly: '周环比', tenDay: '旬环比', monthly: '月环比', quarterly: '季环比', ytd: '累计月环比' }[series.frequency];
             section.append(node('small', '', `${mom} ${comparisonText(point.mom, series)}`),
                            node('small', '', `同比 ${comparisonText(point.yoy, series)}`));
           }

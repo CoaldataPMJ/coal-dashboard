@@ -406,6 +406,7 @@
     window.initThermalDashboard?.({ data: data.thermalCoal, cokingData: data.cokingCoal,
       loadFailures: window.COAL_DATA_LOAD_FAILURES,
       overseasData: data.overseasEnergy, supplyData: data.supply,
+      weatherData: data.weather, commodityData: data.commodity,
       renderPlot, node, timestamp, iso, number, renderOverview: renderCharts });
   } catch (error) {
     const box = $('#load-error');

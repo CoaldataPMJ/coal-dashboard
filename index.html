@@ -6,10 +6,11 @@
   <meta name="description" content="煤炭价格、港口库存、运输、发电与供给数据，以及周度指标追踪。">
   <meta name="color-scheme" content="light">
   <title>中国煤炭高频数据看板</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./data.js?v=20261220"></script>
-  <script defer src="./thermal.js?v=20261220"></script>
-  <script defer src="./app.js?v=20261206-lines"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261220-new">
+  <script defer src="./data.js?v=20261220-new"></script>
+  <script defer src="./weather.js?v=20261220-new"></script>
+  <script defer src="./thermal.js?v=20261220-new"></script>
+  <script defer src="./app.js?v=20261220-new"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到数据内容</a>
@@ -40,6 +41,8 @@
       <a id="view-coking" href="#coking">炼焦煤</a>
       <a id="view-supply" href="#supply">产量及进口</a>
       <a id="view-overseas" href="#overseas">海外能源</a>
+      <a id="view-weather" href="#weather">气温预测</a>
+      <a id="view-commodity" href="#commodity">氨醇</a>
     </nav>
     <div id="overview-view">
     <section aria-labelledby="snapshot-title">
@@ -67,6 +70,7 @@
       </div>
     </section>
     </div>
+    <section id="weather-view" aria-label="气温预测" hidden></section>
     <section id="thermal-view" aria-labelledby="thermal-title" hidden>
       <div class="section-heading"><h2 id="thermal-title">动力煤</h2></div>
       <nav id="thermal-groups" class="thermal-groups" aria-label="煤种图表分组"></nav>
