@@ -7,6 +7,19 @@ from thermal_data import shift_month
 
 def extract_weather(sheet):
     rows = sheet.rows
+    if rows[2][0] == "口径":
+        regions = []
+        for name, col, offset in (("欧洲（EU+UK）", 1, 1), ("东北亚", 2, 5)):
+            models = []
+            for row in rows[11:16]:
+                values = [float(str(v).replace("−", "-")) for v in row[offset:offset+4]]
+                models.append(dict(zip(("value", "vsNormal", "vsTenYear", "revision"), values), name=row[0]))
+            history = [{"year": label, "value": rows[i][col], "forecast": i == 3}
+                       for label, i in (("同期常态", 4), ("十年均值", 6), ("本期预测", 3))]
+            regions.append(dict(name=name, history=history, models=models, normal=rows[4][col],
+                                tenYear=rows[6][col], rank=rows[8][col]))
+        return dict(period=str(rows[3][0]).split("，")[0] + " · 14天", unit="度日（°C·日）",
+                    revisionLabel=rows[22][0], summaryOnly=True, regions=regions)
     regions = []
     for name, col, model_col in (("欧洲（EU+UK）", 1, 1), ("东北亚", 2, 5)):
         history = [{"year": int(r[0]), "value": r[col], "forecast": False}

@@ -19,7 +19,7 @@
     const grid = node('div','weather-grid');
     function chart(region, models) {
       const card = node('article','chart-card weather-card');
-      card.append(node('h3','',`${region.name} · ${models ? '模型分歧' : '历史同期与预测'}`));
+      card.append(node('h3','',`${region.name} · ${models ? '模型分歧' : (data.summaryOnly ? '同期均值与预测' : '历史同期与预测')}`));
       const legend = node('p','weather-legend', `常态 ${fmt(region.normal)}　｜　十年均值 ${fmt(region.tenYear)}　｜　${region.rank}`);
       card.append(legend);
       const wrap = node('div','weather-scroll');
@@ -35,11 +35,11 @@
       const readout=node('div','weather-readout');
       const show=p=>{readout.textContent=models
         ? `${p.name}：${fmt(p.value)} 度日；较常态 ${signed(p.vsNormal)}，较十年均值 ${signed(p.vsTenYear)}，较上次预测 ${signed(p.revision)} 度日。`
-        : `${p.name}${p.forecast?'预测':'年同期'}：${fmt(p.value)} 度日；较常态 ${signed(p.value-region.normal)}，较十年均值 ${signed(p.value-region.tenYear)} 度日。`;};
+        : `${p.name}${data.summaryOnly?'':p.forecast?'预测':'年同期'}：${fmt(p.value)} 度日；较常态 ${signed(p.value-region.normal)}，较十年均值 ${signed(p.value-region.tenYear)} 度日。`;};
       items.forEach((p,i)=>{
         const step=w/items.length,bw=Math.min(step*.65,66),x=left+step*(i+.5)-bw/2;
         const rect=svgNode('rect',{x,y:y(p.value),width:bw,height:bottom-y(p.value),rx:3,
-          fill:p.forecast||p.name==='4模型均值'?'#ffb800':'#226d70',tabindex:'0',role:'img','aria-label':`${p.name} ${fmt(p.value)} 度日`});
+          fill:p.forecast||/模型均值/.test(p.name)?'#ffb800':'#226d70',tabindex:'0',role:'img','aria-label':`${p.name} ${fmt(p.value)} 度日`});
         rect.append(svgNode('title',{},`${p.name}：${fmt(p.value)} 度日`));
         for(const event of ['pointerenter','focus','click']) rect.addEventListener(event,()=>show(p));
         svg.append(rect,svgNode('text',{x:x+bw/2,y:y(p.value)-6,'text-anchor':'middle',fill:'#172d3a'},fmt(p.value)),
@@ -50,6 +50,6 @@
       show(items[items.length-1]);wrap.append(svg);card.append(wrap,readout);return card;
     }
     for(const models of [false,true]) for(const region of data.regions) grid.append(chart(region,models));
-    root.append(grid,node('p','weather-intro','虚线：橙色为2006—2020年常态，蓝色为2016—2025年十年均值。模型修正相对12月16日00z；正值为转冷。'));
+    root.append(grid,node('p','weather-intro',`橙色虚线为2006—2020年常态，蓝色虚线为2016—2025年均值。修正口径为${data.revisionLabel || '较12月16日00z修正'}，正值为转冷。`));
   };
 })();
